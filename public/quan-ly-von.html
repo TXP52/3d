@@ -187,15 +187,16 @@
         var laiLo = von.laiLo || 0;
         var dsKpi = [
           {
-            nhan: 'Tổng chi phí', so: Apex.money(cp.tongChiPhi), icon: 'fa-coins', mau: 'bt-do', phu: ''
-          },
-          {
-            nhan: 'Vốn mua vật tư', so: Apex.money(cp.tienMuaVatTu), icon: 'fa-boxes-stacked', mau: 'bt-toi',
+            // Tổng chi phí = tiền mua vật tư; nhựa đã dùng nằm sẵn trong tiền mua cuộn nên không cộng thêm
+            nhan: 'Tổng chi phí (vốn mua vật tư)', so: Apex.money(cp.tongChiPhi), icon: 'fa-coins', mau: 'bt-do',
             phu: '<div class="thay-doi" style="color:var(--chu-mo);">Máy in ' + Apex.money(cp.tienMayIn) + '</div>'
           },
           {
-            nhan: 'Nhựa đã dùng', so: Apex.money(cp.tienNhuaDaDung), icon: 'fa-fill-drip', mau: 'bt-vang',
-            phu: '<div class="thay-doi" style="color:var(--chu-mo);">' + Apex.number(cp.tongGramDaDung) + 'g / ' + Apex.number(cp.tongGramMua) + 'g</div>'
+            nhan: 'Tiền mua nhựa', so: Apex.money(cp.tienNhuaTong), icon: 'fa-fill-drip', mau: 'bt-vang',
+            phu: '<div class="thay-doi" style="color:var(--chu-mo);">Đã dùng ' + Apex.number(cp.tongGramDaDung) + 'g / ' + Apex.number(cp.tongGramMua) + 'g</div>'
+          },
+          {
+            nhan: 'Dụng cụ, phụ kiện', so: Apex.money(cp.tienDungCu), icon: 'fa-boxes-stacked', mau: 'bt-toi', phu: ''
           },
           {
             nhan: 'Doanh thu đơn hàng', so: Apex.money(von.doanhThu), icon: 'fa-wallet', mau: 'bt-xanh',
@@ -304,8 +305,7 @@
           // Mọi vật tư còn lại trong kho: dụng cụ, móc khoá, lõi, keo... (backend cũ chưa trả thì ẩn dòng)
           (cp.tienDungCu == null ? ''
             : '<tr><td>Tiền mua dụng cụ, phụ kiện</td><td class="phai">' + Apex.money(cp.tienDungCu) + '</td></tr>') +
-          '<tr><td style="color:var(--vang);font-weight:700;">→ Trong đó nhựa ĐÃ DÙNG (tính vào giá thành)</td>' +
-          '<td class="phai" style="color:var(--vang);font-weight:700;">' + Apex.money(cp.tienNhuaDaDung) + '</td></tr>' +
+          // Không cộng nhựa đã dùng: đã nằm trong tiền mua nhựa ở trên
           '<tr class="dong-tong"><td>TỔNG CHI PHÍ</td><td class="phai">' + Apex.money(cp.tongChiPhi) + '</td></tr>');
 
         /* Nhựa đã dùng theo cuộn: backend lọc sẵn các cuộn nhựa, đúng thứ tự kho */
