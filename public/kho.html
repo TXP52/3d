@@ -31,6 +31,44 @@
     }
     .dong-lo { margin-bottom: 8px; }
     .dong-lo input, .dong-lo select { width: 100%; box-sizing: border-box; }
+    /* Vật tư nhập theo đơn: đợt nhập chỉ để xem, bấm mã đơn để sửa */
+    .lo-xem { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 8px 0; border-bottom: 1px solid var(--vien); font-size: 13.5px; }
+    .lo-xem .lo-tien { margin-left: auto; font-weight: 600; }
+    .lo-xem button { border: 0; background: none; padding: 0; color: var(--accent-dam); font: inherit; font-weight: 600; cursor: pointer; }
+
+    /* ---- Form đơn nhập: mỗi vật tư một dòng; chọn danh mục + màu thì tự khớp vật tư trong kho ---- */
+    .luoi-nhap-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 16px; }
+    .dau-nhap, .dong-nhap {
+      display: grid; grid-template-columns: minmax(0, 1fr) 80px 130px 120px 34px;
+      gap: 8px; align-items: center;
+    }
+    .dau-nhap {
+      color: var(--chu-mo); font-size: 11.5px; font-weight: 600;
+      text-transform: uppercase; letter-spacing: .3px; padding: 0 11px 6px 11px;
+    }
+    .dau-nhap .phai, .n-tien { text-align: right; }
+    .dong-nhap { border: 1px solid var(--vien); border-radius: 10px; padding: 10px; margin-bottom: 8px; }
+    .dong-nhap input, .dong-nhap select { width: 100%; box-sizing: border-box; margin: 0; }
+    .n-tien { font-weight: 600; font-size: 13.5px; }
+    .n-ten-vt { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+    .n-khop { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .n-khop .n-vt { flex: 1 1 260px; width: auto; min-width: 0; }
+    .n-khop .n-ten { flex: 1 1 260px; width: auto; min-width: 0; }
+    .dong-nhap .n-khop label {
+      display: flex; align-items: center; gap: 8px; margin: 0; white-space: nowrap;
+      font-size: 12.5px; font-weight: 500; color: var(--chu-mo);
+    }
+    .dong-nhap .n-khop label input { width: 90px; }
+    .dong-nhap .n-khop .n-o-thay { flex: 1 1 100%; white-space: normal; color: var(--chu); cursor: pointer; }
+    .dong-nhap .n-khop .n-o-thay input { width: auto; flex: none; }
+    .n-o-thay small { color: var(--chu-mo); font-size: 12px; }
+    .dong-nhap:not(.tao-moi) .n-ten, .dong-nhap:not(.tao-moi) .n-o-gram, .dong-nhap.chua-loai .n-khop { display: none; }
+    .nut-bo-dong {
+      height: 34px; border: 1px solid var(--vien); border-radius: 8px;
+      background: var(--the); color: var(--do); cursor: pointer; font-size: 15px;
+    }
+    .nut-bo-dong:hover { border-color: var(--do); }
+
     .tong-lo { color: var(--chu-mo); font-size: 12.5px; margin-top: 4px; }
     .tong-lo strong { color: var(--chu); }
     @media (max-width: 700px) {
@@ -41,6 +79,11 @@
         border: 1px solid var(--vien); border-radius: 10px; padding: 8px; margin-bottom: 10px;
       }
       .dong-lo > *:nth-child(4) { grid-column: 1 / -1; }
+      .luoi-nhap-3 { grid-template-columns: 1fr; }
+      .dau-nhap { display: none; }
+      .dong-nhap { grid-template-columns: 64px minmax(0, 1fr) auto 34px; }
+      .n-ten-vt { grid-column: 1 / -1; }
+      .n-khop .n-vt, .n-khop .n-ten, .dong-nhap .n-khop label { flex: 1 1 100%; }
     }
   </style>
 </head>
@@ -54,6 +97,34 @@
         <!-- KPI -->
         <div class="luoi-kpi" id="kpi"></div>
 
+        <!-- Đơn nhập: mua vật tư nhập theo đơn, không thêm từng món -->
+        <div class="the">
+          <div class="the-dau">
+            <div><h3>Đơn nhập</h3></div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+              <button class="nut nut-vien" type="button" id="nut-het-don" style="display:none" onclick="doiHienDon()"></button>
+              <button class="nut nut-chinh" type="button" onclick="moFormNhap(null)">
+                <i class="fa-solid fa-plus"></i> Nhập hàng
+              </button>
+            </div>
+          </div>
+          <div class="the-than khong-dem bang-cuon">
+            <table class="bang">
+              <thead>
+                <tr>
+                  <th>Mã</th>
+                  <th>Ngày nhập</th>
+                  <th>Nơi mua</th>
+                  <th>Vật tư</th>
+                  <th class="giua">Tình trạng</th>
+                  <th class="phai">Tổng tiền</th>
+                </tr>
+              </thead>
+              <tbody id="bang-don-nhap"></tbody>
+            </table>
+          </div>
+        </div>
+
         <!-- Bảng kho vật tư -->
         <div class="the">
           <div class="the-dau">
@@ -64,9 +135,6 @@
               <select id="loc-trang-thai" class="nut nut-vien" style="padding:7px 10px;" onchange="veBang()">
                 <option value="">Tất cả trạng thái</option>
               </select>
-              <button class="nut nut-chinh" type="button" onclick="moFormVatTu(null)">
-                <i class="fa-solid fa-plus"></i> Thêm
-              </button>
             </div>
           </div>
           <div class="the-than khong-dem bang-cuon">
@@ -206,18 +274,23 @@
     /* ---------------- Hộp thoại XEM + SỬA: bấm dòng nào mở dòng đó, sửa xong bấm Lưu ---------------- */
 
     var layAnh = null;
+    /* Vật tư đang mở có đợt thuộc đơn nhập: { soLuong, tien, gia, dot }; null = chỉ có đợt lẻ, sửa tại chỗ */
+    var THEO_DON = null;
 
     function moFormVatTu(i) {
-      var v = (i === null || i === undefined) ? null : VT[i];
-      var moi = !v;
-      var anhHienTai = v ? (v.hinhAnh || '') : '';
+      var v = VT[i];
+      if (!v) return;
+      var anhHienTai = v.hinhAnh || '';
+      // Nhập theo đơn: số lượng và giá sửa ở đơn nhập, ở đây chỉ xem
+      THEO_DON = (v.loNhap || []).some(function (l) { return l.donNhapId; })
+        ? { soLuong: v.soLuong || 0, tien: v.tongTienMua || 0, gia: v.gia || 0, dot: v.loNhap } : null;
 
       // Loại lấy từ bảng danh mục (nhóm vật tư). Vật tư cũ chưa nối loại thì chọn
-      // theo tính chất đang lưu; vật tư mới mặc định là nhựa (thứ nhập nhiều nhất).
+      // theo tính chất đang lưu.
       var dsLoai = Apex.danhMucVatTu();
-      var loaiMacDinh = v ? v.danhMucId : null;
+      var loaiMacDinh = v.danhMucId;
       if (!loaiMacDinh) {
-        var tcMacDinh = v ? (v.loai || 'dung_cu') : 'nhua';
+        var tcMacDinh = v.loai || 'dung_cu';
         var trung = dsLoai.filter(function (d) { return (d.tinhChat || 'dung_cu') === tcMacDinh; })[0] || dsLoai[0];
         if (trung) loaiMacDinh = trung.id;
       }
@@ -229,24 +302,24 @@
         : '<option value="">— Chưa có loại vật tư —</option>';
 
       var chonTt = Object.keys(Apex.ttVatTu).map(function (k) {
-        var macDinh = v ? (v.trangThai || 'con_hang') : 'con_hang';
+        var macDinh = v.trangThai || 'con_hang';
         return '<option value="' + k + '"' + (k === macDinh ? ' selected' : '') + '>' + Apex.ttVatTu[k].ten + '</option>';
       }).join('');
 
       var chonMau = '<option value="">— Không chọn —</option>' + (Apex.mauSac || []).map(function (m) {
-        var dangChon = v && (v.mauSacId === m.id || (!v.mauSacId && v.mau === m.ten));
+        var dangChon = v.mauSacId === m.id || (!v.mauSacId && v.mau === m.ten);
         return '<option value="' + m.id + '"' + (dangChon ? ' selected' : '') + '>' + Apex.esc(m.ten) + '</option>';
       }).join('');
 
       var chonNcc = '<option value="">— Không chọn —</option>' + NCC.map(function (n) {
-        return '<option value="' + n.id + '"' + (v && v.nhaCungCapId === n.id ? ' selected' : '') + '>' +
+        return '<option value="' + n.id + '"' + (v.nhaCungCapId === n.id ? ' selected' : '') + '>' +
           Apex.esc(n.ten) + '</option>';
       }).join('');
 
       var html =
         '<div class="ht-dau">' +
-        '<div><h3>' + (moi ? 'Thêm vật tư mới' : Apex.esc(v.ten)) + '</h3>' +
-        (moi ? '' : '<div class="phu">' + Apex.esc(Apex.tenLoaiVatTu(v)) + '</div>') + '</div>' +
+        '<div><h3>' + Apex.esc(v.ten) + '</h3>' +
+        '<div class="phu">' + Apex.esc(Apex.tenLoaiVatTu(v)) + '</div></div>' +
         '<button class="nut-dong" type="button" onclick="Apex.dongHopThoai()" aria-label="Đóng">' +
         '<i class="fa-solid fa-xmark"></i></button></div>' +
 
@@ -257,7 +330,7 @@
         '<div>' +
         '<div class="o-nhap"><label for="f-ten">Tên vật tư *</label>' +
         '<input type="text" id="f-ten" value="' +
-        (v ? Apex.esc(v.ten) : '') + '" /></div>' +
+        Apex.esc(v.ten) + '" /></div>' +
         '<div class="luoi-nhap-2">' +
         '<div class="o-nhap"><label for="f-loai">Loại</label>' +
         '<select id="f-loai" onchange="doiDonViTheoLoai()"' + (dsLoai.length ? '' : ' disabled') + '>' +
@@ -270,37 +343,35 @@
         '</div>' +
         // Ô khối lượng chỉ có nghĩa với nhựa; loại khác thì doiDonViTheoLoai() giấu đi
         '<div class="o-nhap" id="o-gram"><label for="f-gram">Khối lượng 1 đơn vị (gram)</label>' +
-        '<input type="number" id="f-gram" min="0" step="50" value="' + (v ? (v.khoiLuongGram || 0) : 1000) + '" />' +
+        '<input type="number" id="f-gram" min="0" step="50" value="' + (v.khoiLuongGram || 0) + '" />' +
         '</div>' +
         '<div class="o-nhap"><label for="f-tt">Trạng thái</label><select id="f-tt">' + chonTt + '</select></div>' +
         '</div>' +
-        (moi ? '' :
-          '<div class="o-nhap"><label for="f-dung" id="nhan-da-dung">Đã dùng</label>' +
-          '<input type="number" id="f-dung" min="0" step="1" value="' + (v.daDungGram || 0) + '" /></div>') +
-        // Các đợt nhập: mua nhiều lần, mỗi lần một giá. Số lượng và giá của vật tư
-        // cộng từ đây (giá là bình quân), không gõ rời nữa.
+        '<div class="o-nhap"><label for="f-dung" id="nhan-da-dung">Đã dùng</label>' +
+        '<input type="number" id="f-dung" min="0" step="1" value="' + (v.daDungGram || 0) + '" /></div>' +
+        // Các đợt nhập: mua nhiều lần, mỗi lần một giá. Số lượng và giá của vật tư cộng từ đây
+        // (giá là bình quân). Mua thêm thì tạo đơn nhập, ở đây không thêm đợt mới.
         '<div class="o-nhap"><label>Đợt nhập hàng</label>' +
-        '<div class="dau-lo"><span>Ngày nhập</span><span>Số lượng</span><span>Đơn giá</span>' +
-        '<span>Nơi mua</span><span></span></div>' +
-        '<div id="ds-lo"></div>' +
-        '<button type="button" class="nut nut-vien nut-nho" onclick="themDongLo()">' +
-        '<i class="fa-solid fa-plus"></i> Thêm đợt nhập</button>' +
+        (THEO_DON ? THEO_DON.dot.map(htmlLoXem).join('')
+          : '<div class="dau-lo"><span>Ngày nhập</span><span>Số lượng</span><span>Đơn giá</span>' +
+            '<span>Nơi mua</span><span></span></div>' +
+            '<div id="ds-lo"></div>') +
         '<div class="tong-lo" id="tong-lo"></div></div>' +
         '<div class="o-nhap"><label for="f-ncc">Nhà cung cấp chính</label><select id="f-ncc">' + chonNcc + '</select>' +
         '</div>' +
         '<div class="o-nhap"><label for="f-ghichu">Ghi chú</label>' +
         '<textarea id="f-ghichu" rows="2">' +
-        (v ? Apex.esc(v.ghiChu || '') : '') + '</textarea></div>' +
+        Apex.esc(v.ghiChu || '') + '</textarea></div>' +
         '<div class="tom-tat-sua" id="tom-tat-vt"></div>' +
         '<div class="bao-loi" id="loi-form"></div>' +
         '</div></div></div>' +
 
         '<div class="ht-chan">' +
-        (moi ? '' : '<button class="nut nut-do" type="button" onclick="Apex.dangLuu(this, Apex.xoaVatTu(' + v.id + '))">' +
-          '<i class="fa-solid fa-trash"></i> Xoá</button>') +
+        '<button class="nut nut-do" type="button" onclick="Apex.dangLuu(this, Apex.xoaVatTu(' + v.id + '))">' +
+        '<i class="fa-solid fa-trash"></i> Xoá</button>' +
         '<div class="day-phai">' +
         '<button class="nut nut-vien" type="button" onclick="Apex.dongHopThoai()">Huỷ</button>' +
-        '<button class="nut nut-chinh" type="button" onclick="luuForm(' + (v ? v.id : 'null') + ', this)">' +
+        '<button class="nut nut-chinh" type="button" onclick="luuForm(' + v.id + ', this)">' +
         '<i class="fa-solid fa-floppy-disk"></i> Lưu</button>' +
         '</div></div>';
 
@@ -311,11 +382,10 @@
         if (e) e.addEventListener('input', veTomTatVt);
       });
       // Vật tư cũ (backend chưa trả loNhap) coi như một đợt đúng bằng giá / số lượng đang lưu
-      var dsLo = (v && v.loNhap && v.loNhap.length) ? v.loNhap
-        : (v ? [{ ngayNhap: (v.createdAt || '').slice(0, 10), soLuong: v.soLuong || 1,
-                  gia: v.gia || 0, nhaCungCapId: v.nhaCungCapId || null }]
-             : [{ ngayNhap: '', soLuong: 1, gia: 0, nhaCungCapId: null }]);
-      dsLo.forEach(themDongLo);
+      var dsLo = (v.loNhap && v.loNhap.length) ? v.loNhap
+        : [{ ngayNhap: (v.createdAt || '').slice(0, 10), soLuong: v.soLuong || 1,
+             gia: v.gia || 0, nhaCungCapId: v.nhaCungCapId || null }];
+      if (!THEO_DON) dsLo.forEach(themDongLo);
       doiMauVatTu();
       doiDonViTheoLoai();
     }
@@ -329,7 +399,19 @@
       return d.getFullYear() + '-' + hai(d.getMonth() + 1) + '-' + hai(d.getDate());
     }
 
-    /** Thêm một dòng đợt nhập vào form; lo = đợt đang lưu, không có thì dòng trống của hôm nay. */
+    /** Một đợt nhập chỉ để xem (vật tư nhập theo đơn); bấm mã đơn thì mở đơn đó. */
+    function htmlLoXem(l) {
+      return '<div class="lo-xem">' +
+        (l.donNhapId ? '<button type="button" onclick="moFormNhap(' + l.donNhapId + ')">NH-' + l.donNhapId + '</button>'
+          : '<span>Nhập lẻ</span>') +
+        '<span>' + ngayGon(l.ngayNhap) + '</span>' +
+        '<span>' + Apex.number(l.soLuong) + ' × ' + Apex.money(l.gia) +
+        (l.phanBo ? (l.phanBo > 0 ? ' + ship ' : ' − giảm ') + Apex.money(Math.abs(l.phanBo)) : '') + '</span>' +
+        '<span>' + Apex.esc(l.nhaCungCap || '') + '</span>' +
+        '<span class="lo-tien">' + Apex.money(l.thanhTien) + '</span></div>';
+    }
+
+    /** Thêm một dòng đợt nhập đang lưu vào form. */
     function themDongLo(lo) {
       var ds = document.getElementById('ds-lo');
       if (!ds) return;
@@ -428,8 +510,8 @@
         var e = document.getElementById(id);
         return e ? (parseInt(e.value, 10) || 0) : 0;
       };
-      var dsLo = docLoTuForm();
-      var t = tongLoNhap(dsLo);
+      var dsLo = THEO_DON ? THEO_DON.dot : docLoTuForm();
+      var t = THEO_DON || tongLoNhap(dsLo);
       var gram = so('f-gram'), daDung = so('f-dung');
       var tong = laNhua ? gram * t.soLuong : t.soLuong;
       var dv = laNhua ? 'g' : ' cái';
@@ -472,9 +554,10 @@
       var tinhChat = oLoai.options[oLoai.selectedIndex].getAttribute('data-tinh-chat') || 'dung_cu';
       var laNhua = tinhChat === 'nhua';
 
-      // Số lượng và giá của vật tư cộng từ các đợt nhập (giá = bình quân), không gõ rời
-      var dsLo = docLoTuForm();
-      if (!dsLo.length) { loi.textContent = 'Vật tư phải có ít nhất một đợt nhập.'; return; }
+      // Số lượng và giá của vật tư cộng từ các đợt nhập (giá = bình quân), không gõ rời.
+      // Vật tư nhập theo đơn thì hai số này sửa ở đơn nhập, không gửi lên.
+      var dsLo = THEO_DON ? [] : docLoTuForm();
+      if (!THEO_DON && !dsLo.length) { loi.textContent = 'Vật tư phải có ít nhất một đợt nhập.'; return; }
       for (var k = 0; k < dsLo.length; k++) {
         if (isNaN(dsLo[k].soLuong) || dsLo[k].soLuong < 1) {
           loi.textContent = 'Đợt nhập thứ ' + (k + 1) + ': số lượng phải là số nguyên từ 1 trở lên.';
@@ -485,9 +568,7 @@
           return;
         }
       }
-      var tong = tongLoNhap(dsLo);
-      var gia = tong.gia;
-      var soLuong = tong.soLuong;
+      var soLuong = (THEO_DON || tongLoNhap(dsLo)).soLuong;
       // Không phải nhựa thì không có khái niệm khối lượng mỗi đơn vị
       var gram = laNhua ? parseInt(document.getElementById('f-gram').value, 10) : 0;
       if (isNaN(gram) || gram < 0) { loi.textContent = 'Khối lượng không hợp lệ, vui lòng nhập số không âm.'; return; }
@@ -499,10 +580,6 @@
         loai: tinhChat,
         mauSacId: document.getElementById('f-mau').value
           ? parseInt(document.getElementById('f-mau').value, 10) : null,
-        loNhap: dsLo,
-        // gia + soLuong gửi kèm cho khớp với các đợt; backend mới tự cộng lại từ loNhap
-        gia: gia,
-        soLuong: soLuong,
         khoiLuongGram: gram,
         trangThai: document.getElementById('f-tt').value,
         ghiChu: document.getElementById('f-ghichu').value.trim(),
@@ -510,6 +587,8 @@
         nhaCungCapId: document.getElementById('f-ncc').value
           ? parseInt(document.getElementById('f-ncc').value, 10) : null
       };
+
+      if (!THEO_DON) duLieu.loNhap = dsLo;
 
       var oDung = document.getElementById('f-dung');
       if (oDung) {
@@ -526,7 +605,382 @@
 
       // Lưu xong Apex tự đóng hộp, nạp lại các khoá của trang rồi hiện toast; backend từ chối
       // thì câu backend báo hiện ngay trong ô lỗi, hộp vẫn mở.
-      Apex.dangLuu(nut, function () { return id ? Apex.suaVatTu(id, duLieu) : Apex.themVatTu(duLieu); }, loi);
+      Apex.dangLuu(nut, function () { return Apex.suaVatTu(id, duLieu); }, loi);
+    }
+
+    /* ---------------- ĐƠN NHẬP: một lần mua nhiều vật tư, nhập trong một form như tạo đơn hàng ----------------
+       Mỗi dòng của đơn là một đợt nhập của vật tư đó. Chọn danh mục + màu, form tự khớp vào vật tư
+       đang có (cộng thêm vào kho); không có món nào khớp thì backend tạo vật tư mới. Phí ship và giảm giá backend chia vào từng dòng. */
+
+    var TT_DON = {
+      con_hang: { ten: 'Đã về kho', mau: 'badge-xanh', icon: 'fa-circle-check' },
+      dang_van_chuyen: { ten: 'Đang vận chuyển', mau: 'badge-duong', icon: 'fa-truck-fast' },
+      da_dat: { ten: 'Đã đặt', mau: 'badge-tim', icon: 'fa-bookmark' }
+    };
+    var SO_DON_HIEN = 5;
+    var HIEN_HET_DON = false;
+
+    /** Danh sách đơn nhập; null = backend đang chạy bản cũ, chưa có đơn nhập. */
+    function dsDonNhap() { return Apex.tk('don-nhap'); }
+
+    function timDonNhap(id) {
+      return (dsDonNhap() || []).filter(function (d) { return d.id === id; })[0] || null;
+    }
+
+    function veDonNhap() {
+      var ds = dsDonNhap() || [];
+      var hien = HIEN_HET_DON ? ds : ds.slice(0, SO_DON_HIEN);
+      var html = hien.map(function (d) {
+        var ten = d.dong.map(function (x) { return x.ten + ' ×' + x.soLuong; });
+        var t = TT_DON[d.trangThai] || TT_DON.con_hang;
+        return '<tr class="hang-bam" onclick="moFormNhap(' + d.id + ')" title="Bấm để xem và sửa">' +
+          '<td><strong>' + Apex.esc(d.ma) + '</strong></td>' +
+          '<td>' + ngayGon(d.ngayNhap) + '</td>' +
+          '<td>' + Apex.esc(d.nhaCungCap || '—') + '</td>' +
+          '<td>' + Apex.esc(ten.slice(0, 3).join(', ')) +
+          (ten.length > 3 ? ' <span style="color:var(--chu-mo)">và ' + (ten.length - 3) + ' món khác</span>' : '') + '</td>' +
+          '<td class="giua"><span class="badge ' + t.mau + '"><i class="fa-solid ' + t.icon + '"></i>' + t.ten + '</span></td>' +
+          '<td class="phai"><strong>' + Apex.money(d.tongTien) + '</strong></td></tr>';
+      }).join('');
+      Apex.fill('#bang-don-nhap', html ||
+        '<tr><td colspan="6" style="text-align:center;color:var(--chu-mo);padding:28px;">' +
+        (dsDonNhap() ? 'Chưa có đơn nhập nào.' : 'Backend chưa cập nhật bản có đơn nhập.') + '</td></tr>');
+      var nut = document.getElementById('nut-het-don');
+      nut.style.display = ds.length > SO_DON_HIEN ? '' : 'none';
+      nut.textContent = HIEN_HET_DON ? 'Thu gọn' : 'Xem tất cả (' + ds.length + ')';
+    }
+
+    function doiHienDon() { HIEN_HET_DON = !HIEN_HET_DON; veDonNhap(); }
+
+    /** 2026-12-16 -> 16/12/2026 */
+    function ngayGon(s) { return s ? String(s).slice(0, 10).split('-').reverse().join('/') : '—'; }
+
+    function nhanVatTu(v) { return v.ten + (v.mau ? ' · ' + v.mau : ''); }
+
+    /** id = null là đơn mới, có id là xem / sửa đơn đó. */
+    function moFormNhap(id) {
+      if (!dsDonNhap()) { Apex.baoNhanh('Backend chưa cập nhật bản có đơn nhập', null, true); return; }
+      var d = id ? timDonNhap(id) : null;
+      var chonNcc = '<option value="">— Không ghi —</option>' + NCC.map(function (n) {
+        return '<option value="' + n.id + '"' + (d && d.nhaCungCapId === n.id ? ' selected' : '') + '>' +
+          Apex.esc(n.ten) + '</option>';
+      }).join('');
+      // Nơi mua đã xoá khỏi danh sách thì vẫn giữ trong đơn cũ
+      if (d && d.nhaCungCapId && !NCC.some(function (n) { return n.id === d.nhaCungCapId; })) {
+        chonNcc += '<option value="' + d.nhaCungCapId + '" selected>' + Apex.esc(d.nhaCungCap || 'Nơi mua đã xoá') + '</option>';
+      }
+      var chonTt = Object.keys(TT_DON).map(function (k) {
+        return '<option value="' + k + '"' + (d && d.trangThai === k ? ' selected' : '') + '>' + TT_DON[k].ten + '</option>';
+      }).join('');
+
+      var html =
+        '<div class="ht-dau"><div><h3>' + (d ? 'Đơn nhập ' + Apex.esc(d.ma) : 'Nhập hàng') + '</h3></div>' +
+        '<button class="nut-dong" type="button" onclick="Apex.dongHopThoai()" aria-label="Đóng">' +
+        '<i class="fa-solid fa-xmark"></i></button></div>' +
+
+        '<div class="ht-than">' +
+        '<div class="luoi-nhap-3">' +
+        '<div class="o-nhap"><label for="n-ngay">Ngày nhập</label>' +
+        '<input type="date" id="n-ngay" value="' + Apex.esc(d ? d.ngayNhap : homNay()) + '" /></div>' +
+        '<div class="o-nhap"><label for="n-ncc">Nơi mua</label><select id="n-ncc">' + chonNcc + '</select></div>' +
+        '<div class="o-nhap"><label for="n-tt">Tình trạng</label><select id="n-tt">' + chonTt + '</select></div>' +
+        '</div>' +
+
+        '<div class="o-nhap">' +
+        '<div class="dau-nhap"><span>Danh mục · Màu</span><span>SL</span><span>Đơn giá</span>' +
+        '<span class="phai">Thành tiền</span><span></span></div>' +
+        '<div id="ds-nhap"></div>' +
+        '<button type="button" class="nut nut-vien nut-nho" onclick="themDongNhap()">' +
+        '<i class="fa-solid fa-plus"></i> Thêm dòng</button></div>' +
+
+        '<div class="luoi-nhap-2">' +
+        '<div class="o-nhap"><label for="n-ship">Phí ship</label>' +
+        '<input type="number" id="n-ship" min="0" step="1000" value="' + (d ? d.phiShip : 0) + '" oninput="tinhTongNhap()" /></div>' +
+        '<div class="o-nhap"><label for="n-giam">Giảm giá, voucher</label>' +
+        '<input type="number" id="n-giam" min="0" step="1000" value="' + (d ? d.giamGia : 0) + '" oninput="tinhTongNhap()" /></div>' +
+        '</div>' +
+        '<div class="o-nhap"><label for="n-ghi-chu">Ghi chú</label>' +
+        '<input type="text" id="n-ghi-chu" value="' + Apex.esc(d ? d.ghiChu || '' : '') + '" /></div>' +
+        '<div class="tom-tat-sua" id="tong-nhap"></div>' +
+        '<div class="bao-loi" id="loi-nhap"></div>' +
+        '</div>' +
+
+        '<div class="ht-chan">' +
+        (d ? '<button class="nut nut-do" type="button" onclick="xoaDonNhap(this, ' + d.id + ')">' +
+          '<i class="fa-solid fa-trash"></i> Xoá đơn</button>' : '') +
+        '<div class="day-phai">' +
+        '<button class="nut nut-vien" type="button" onclick="Apex.dongHopThoai()">Huỷ</button>' +
+        '<button class="nut nut-chinh" type="button" onclick="luuDonNhap(this, ' + (d ? d.id : 'null') + ')">' +
+        '<i class="fa-solid fa-floppy-disk"></i> ' + (d ? 'Lưu đơn' : 'Nhập kho') + '</button>' +
+        '</div></div>';
+
+      Apex.moHopThoai(html, 'rong-lon');
+      if (d) d.dong.forEach(function (x) { themDongNhap(x); });
+      else themDongNhap();
+    }
+
+    /** Thêm một dòng; x = dòng đang lưu của đơn. Dòng mới lấy danh mục + gram của dòng liền trước. */
+    function themDongNhap(x) {
+      var ds = document.getElementById('ds-nhap');
+      if (!ds) return;
+      var dsLoai = Apex.danhMucVatTu();
+      var truoc = x ? null : ds.lastElementChild;
+      var loaiChon = truoc ? parseInt(truoc.querySelector('.n-loai').value, 10) : null, mauChon = null;
+      if (x) {
+        // Vật tư còn trong kho thì lấy theo kho; đã xoá thì lấy theo tên đơn còn ghi
+        var v = VT.filter(function (v) { return v.id === x.vatTuId; })[0];
+        loaiChon = v ? v.danhMucId : (dsLoai.filter(function (l) { return l.ten === x.danhMuc; })[0] || {}).id;
+        mauChon = v ? v.mauSacId : ((Apex.mauSac || []).filter(function (m) { return m.ten === x.mau; })[0] || {}).id;
+      }
+
+      var o = document.createElement('div');
+      o.className = 'dong-nhap';
+      o.innerHTML =
+        '<div class="n-ten-vt">' +
+        '<select class="n-loai" aria-label="Danh mục" onchange="doiLoaiNhap(this)"><option value="">— Danh mục —</option>' +
+        dsLoai.map(function (l) {
+          return '<option value="' + l.id + '" data-tinh-chat="' + Apex.esc(l.tinhChat || 'dung_cu') + '"' +
+            (l.id === loaiChon ? ' selected' : '') + '>' + Apex.esc(l.ten) + '</option>';
+        }).join('') + '</select>' +
+        '<select class="n-mau" aria-label="Màu" onchange="doiMauNhap(this)"><option value="">— Màu —</option>' +
+        (Apex.mauSac || []).map(function (m) {
+          return '<option value="' + m.id + '"' + (m.id === mauChon ? ' selected' : '') + '>' + Apex.esc(m.ten) + '</option>';
+        }).join('') + '</select></div>' +
+        '<input type="number" class="n-sl" aria-label="Số lượng" min="1" step="1" value="' + (x ? x.soLuong : 1) + '" oninput="tinhTongNhap()" />' +
+        '<input type="number" class="n-gia" aria-label="Đơn giá" placeholder="Đơn giá" min="0" step="1000" value="' + (x ? x.gia : '') + '" oninput="tinhTongNhap()" />' +
+        '<div class="n-tien phai"></div>' +
+        '<button type="button" class="nut-bo-dong" title="Bỏ dòng này" aria-label="Bỏ dòng này" onclick="boDongNhap(this)">' +
+        '<i class="fa-solid fa-xmark"></i></button>' +
+        '<div class="n-khop">' +
+        '<select class="n-vt" aria-label="Vật tư trong kho" onchange="doiVatTuNhap(this)"></select>' +
+        '<input type="text" class="n-ten" aria-label="Tên vật tư mới" placeholder="Tên vật tư mới" oninput="tinhTongNhap()" onchange="doiTenNhap(this)" />' +
+        '<label class="n-o-gram">Gram / cuộn <input type="number" class="n-gram" min="1" step="50" value="' +
+        (truoc ? Apex.esc(truoc.querySelector('.n-gram').value) : 1000) + '" /></label>' +
+        '<label class="n-o-thay"><input type="checkbox" class="n-thay" onchange="tinhTongNhap()" /><span></span></label>' +
+        '</div>';
+      // Dòng đang lưu luôn giữ được đúng vật tư của nó, kể cả vật tư đã xoá khỏi kho
+      if (x) o.dongGoc = { loai: o.querySelector('.n-loai').value, vatTu: x };
+      ds.appendChild(o);
+      khopVatTu(o, x ? x.vatTuId : null);
+      if (truoc) o.querySelector(loaiChon ? '.n-mau' : '.n-loai').focus();
+    }
+
+    /** Vật tư trong kho đúng danh mục (và đúng màu, nếu đã chọn màu) của một dòng. */
+    function vatTuKhop(o) {
+      var loai = parseInt(o.querySelector('.n-loai').value, 10);
+      var mau = parseInt(o.querySelector('.n-mau').value, 10);
+      return VT.filter(function (v) { return v.danhMucId === loai && (!mau || v.mauSacId === mau); });
+    }
+
+    /**
+     * Tự khớp dòng vào vật tư trong kho: đúng một món thì lấy luôn, nhiều món thì để người dùng
+     * chọn trong vài món đó ('?' = chưa chọn), không có món nào thì là vật tư mới ('').
+     * chon = id cần giữ, '' = người dùng đã chủ động chọn tạo mới.
+     */
+    function khopVatTu(o, chon) {
+      var ds = vatTuKhop(o).map(function (v) { return { id: v.id, nhan: nhanVatTu(v) }; });
+      var goc = o.dongGoc;
+      if (goc && goc.loai === o.querySelector('.n-loai').value &&
+          !ds.some(function (v) { return v.id === goc.vatTu.vatTuId; })) {
+        var conKho = VT.some(function (v) { return v.id === goc.vatTu.vatTuId; });
+        // Còn trong kho mà không khớp nghĩa là vừa đổi màu: không giữ món cũ nữa
+        if (!conKho || chon === goc.vatTu.vatTuId) {
+          ds.unshift({ id: goc.vatTu.vatTuId, nhan: nhanVatTu(goc.vatTu) + (conKho ? '' : ' (đã xoá khỏi kho)') });
+        }
+      }
+      var giu = chon === '' || ds.some(function (v) { return v.id === chon; });
+      var gt = giu ? chon : ds.length === 1 ? ds[0].id : ds.length ? '?' : '';
+      var s = o.querySelector('.n-vt');
+      s.innerHTML =
+        (ds.length > 1 ? '<option value="?">— Có ' + ds.length + ' món khớp, chọn một —</option>' : '') +
+        ds.map(function (v) { return '<option value="' + v.id + '">' + Apex.esc(v.nhan) + '</option>'; }).join('') +
+        '<option value="">＋ Tạo vật tư mới</option>';
+      s.value = String(gt);
+      capNhatDong(o);
+    }
+
+    /**
+     * Các đợt nhập lẻ cũ của vật tư đang chọn ở dòng này. Đợt đơn này đang thay thì không còn nằm
+     * trong kho nên lấy từ chính đơn.
+     */
+    function dotCuCua(o) {
+      var id = parseInt(o.querySelector('.n-vt').value, 10);
+      var v = VT.filter(function (v) { return v.id === id; })[0];
+      var goc = o.dongGoc && o.dongGoc.vatTu.vatTuId === id ? o.dongGoc.vatTu.thayDotCu || [] : [];
+      return goc.concat(((v && v.loNhap) || []).filter(function (l) { return !l.donNhapId; }));
+    }
+
+    /**
+     * Ô "Thay đợt cũ": nhập lại món cũ thì đơn này thay đợt nhập lẻ cũ, nếu không một lần mua bị
+     * cộng tiền hai lần. Tích sẵn; riêng dòng đang lưu thì theo đúng lựa chọn đã lưu.
+     */
+    function veThayDotCu(o) {
+      var ds = dotCuCua(o), oThay = o.querySelector('.n-o-thay'), id = parseInt(o.querySelector('.n-vt').value, 10);
+      oThay.style.display = ds.length ? '' : 'none';
+      var goc = o.dongGoc && o.dongGoc.vatTu.vatTuId === id ? o.dongGoc.vatTu : null;
+      oThay.querySelector('input').checked = !!ds.length && (!goc || !!(goc.thayDotCu || []).length);
+      oThay.querySelector('span').innerHTML = !ds.length ? '' : 'Thay đợt nhập cũ: ' + ds.map(function (l) {
+        return Apex.number(l.soLuong) + ' × ' + Apex.money(l.gia) + ' (' + ngayGon(l.ngayNhap) + ')';
+      }).join(', ') + ' <small>Mua thêm hàng mới thì bỏ tích.</small>';
+    }
+
+    function laDongNhua(o) {
+      var s = o.querySelector('.n-loai'), chon = s.options[s.selectedIndex];
+      return !!chon && chon.getAttribute('data-tinh-chat') === 'nhua';
+    }
+
+    /** Ô tên chỉ hiện khi tạo mới, ô gram chỉ khi vật tư mới là nhựa. */
+    function capNhatDong(o) {
+      var chuaLoai = !o.querySelector('.n-loai').value && !o.dongGoc;
+      o.classList.toggle('chua-loai', chuaLoai);
+      o.classList.toggle('tao-moi', o.querySelector('.n-vt').value === '');
+      o.querySelector('.n-o-gram').style.display = laDongNhua(o) ? '' : 'none';
+      veThayDotCu(o);
+      tinhTongNhap();
+    }
+
+    function boDongNhap(nut) {
+      var o = nut.closest('.dong-nhap');
+      o.parentNode.removeChild(o);
+      tinhTongNhap();
+    }
+
+    function doiLoaiNhap(s) {
+      var o = s.closest('.dong-nhap');
+      o.daCham = true; o.chonMoi = false;
+      // Màu còn lại từ lần chọn trước làm máy in, dụng cụ (không ghi màu) không khớp món nào
+      if (!laDongNhua(o) && !vatTuKhop(o).length) o.querySelector('.n-mau').value = '';
+      khopVatTu(o, null);
+    }
+
+    /** Đổi màu thì khớp lại, trừ khi người dùng đã chủ động chọn tạo vật tư mới. */
+    function doiMauNhap(s) {
+      var o = s.closest('.dong-nhap');
+      o.daCham = true;
+      khopVatTu(o, o.chonMoi ? '' : null);
+    }
+
+    function doiVatTuNhap(s) {
+      var o = s.closest('.dong-nhap');
+      o.daCham = true; o.chonMoi = s.value === '';
+      capNhatDong(o);
+      if (o.chonMoi) o.querySelector('.n-ten').focus();
+    }
+
+    /** Gõ tên trùng một vật tư đang có (cùng danh mục, màu) thì khớp vào nó, không tạo món trùng. */
+    function doiTenNhap(i) {
+      var o = i.closest('.dong-nhap');
+      var gon = function (t) { return String(t || '').normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase(); };
+      var trung = vatTuKhop(o).filter(function (v) { return gon(v.ten) === gon(i.value); });
+      if (trung.length !== 1) return;
+      o.chonMoi = false;
+      khopVatTu(o, trung[0].id);
+      Apex.baoNhanh('Đã có "' + trung[0].ten + '" trong kho, nhập thêm vào món đó');
+    }
+
+    /** Các dòng trên form; dòng mới chưa đụng tới (chưa chọn gì, chưa giá) thì bỏ qua. */
+    function docDongNhap() {
+      return Array.prototype.map.call(document.querySelectorAll('#ds-nhap .dong-nhap'), function (o) {
+        var so = function (lop) { return parseInt(o.querySelector(lop).value, 10); };
+        var r = { o: o, soLuong: so('.n-sl'), gia: so('.n-gia') };
+        var vt = o.querySelector('.n-vt').value;
+        if (vt === '?') { r.chuaChon = true; return r; }
+        if (vt) {
+          r.vatTuId = so('.n-vt');
+          r.dotCu = dotCuCua(o);
+          r.thayDotCu = r.dotCu.length > 0 && o.querySelector('.n-thay').checked;
+          return r;
+        }
+        r.ten = o.querySelector('.n-ten').value.trim();
+        r.danhMucId = so('.n-loai') || null;
+        r.mauSacId = so('.n-mau') || null;
+        r.laNhua = laDongNhua(o);
+        r.khoiLuongGram = r.laNhua ? so('.n-gram') : 0;
+        return r;
+      }).filter(function (r) { return r.o.dongGoc || r.o.daCham || r.ten || !isNaN(r.gia); });
+    }
+
+    function soTien(id) { return Math.max(0, parseInt(document.getElementById(id).value, 10) || 0); }
+
+    function tinhTongNhap() {
+      var oTong = document.getElementById('tong-nhap');
+      if (!oTong) return;
+      Array.prototype.forEach.call(document.querySelectorAll('#ds-nhap .n-tien'), function (e) { e.textContent = '—'; });
+      var hang = 0, ds = docDongNhap();
+      ds.forEach(function (r) {
+        var t = (r.soLuong || 0) * (r.gia || 0);
+        hang += t;
+        r.o.querySelector('.n-tien').textContent = Apex.money(t);
+      });
+      var ship = soTien('n-ship'), giam = soTien('n-giam');
+      // Hai dòng cùng một vật tư thì đợt cũ của nó chỉ tính một lần
+      var daTinh = {}, bo = 0;
+      ds.forEach(function (r) {
+        if (!r.thayDotCu || daTinh[r.vatTuId]) return;
+        daTinh[r.vatTuId] = true;
+        r.dotCu.forEach(function (l) { bo += l.thanhTien || 0; });
+      });
+      oTong.innerHTML = ds.length + ' món · Tiền hàng <strong>' + Apex.money(hang) + '</strong>' +
+        (ship ? ' · Ship <strong>+' + Apex.money(ship) + '</strong>' : '') +
+        (giam ? ' · Giảm <strong>−' + Apex.money(giam) + '</strong>' : '') +
+        ' · Tổng đơn <strong>' + Apex.money(hang + ship - giam) + '</strong>' +
+        (ship || giam ? '<br>Ship và giảm giá được chia vào giá vốn từng món theo giá trị.' : '') +
+        (Object.keys(daTinh).length ? '<br>Thay đợt cũ của ' + Object.keys(daTinh).length +
+          ' món: bỏ <strong>' + Apex.money(bo) + '</strong> tiền cũ khỏi vốn.' : '');
+    }
+
+    function luuDonNhap(nut, id) {
+      var loi = document.getElementById('loi-nhap');
+      var ds = docDongNhap();
+      if (!ds.length) { loi.textContent = 'Đơn nhập phải có ít nhất một vật tư.'; return; }
+      for (var i = 0; i < ds.length; i++) {
+        var r = ds[i], thieu = '';
+        if (r.chuaChon) thieu = 'có nhiều vật tư khớp, hãy chọn một món hoặc chọn thêm màu.';
+        else if (!r.vatTuId && !r.danhMucId) thieu = 'chưa chọn danh mục.';
+        else if (!r.vatTuId && !r.ten) thieu = 'chưa có tên vật tư mới.';
+        else if (isNaN(r.soLuong) || r.soLuong < 1) thieu = 'số lượng phải từ 1 trở lên.';
+        else if (isNaN(r.gia) || r.gia < 0) thieu = 'chưa nhập đơn giá.';
+        else if (r.laNhua && !(r.khoiLuongGram > 0)) thieu = 'số gram mỗi cuộn phải lớn hơn 0.';
+        if (thieu) {
+          var viTri = Array.prototype.indexOf.call(r.o.parentNode.children, r.o) + 1;
+          loi.textContent = 'Dòng ' + viTri + (r.ten ? ' (' + r.ten + ')' : '') + ': ' + thieu;
+          return;
+        }
+      }
+      // Backend bản cũ không hiểu "thay đợt cũ" và sẽ lặng lẽ cộng thêm: thà dừng lại
+      var banCu = (dsDonNhap() || []).some(function (d) {
+        return d.dong.some(function (x) { return x.thayDotCu === undefined; });
+      });
+      if (banCu && ds.some(function (r) { return r.thayDotCu; })) {
+        loi.textContent = 'Backend đang chạy bản cũ, chưa thay được đợt cũ. Hãy khởi động lại backend rồi tải lại trang.';
+        return;
+      }
+      var ncc = document.getElementById('n-ncc').value;
+      var duLieu = {
+        ngayNhap: document.getElementById('n-ngay').value || homNay(),
+        nhaCungCapId: ncc ? parseInt(ncc, 10) : null,
+        trangThai: document.getElementById('n-tt').value,
+        phiShip: soTien('n-ship'),
+        giamGia: soTien('n-giam'),
+        ghiChu: document.getElementById('n-ghi-chu').value.trim(),
+        dong: ds.map(function (r) {
+          return r.vatTuId ? { vatTuId: r.vatTuId, soLuong: r.soLuong, gia: r.gia, thayDotCu: r.thayDotCu }
+            : { ten: r.ten, danhMucId: r.danhMucId, mauSacId: r.mauSacId, khoiLuongGram: r.khoiLuongGram,
+                soLuong: r.soLuong, gia: r.gia };
+        })
+      };
+      Apex.dangLuu(nut, function () {
+        return Apex.ghi(id ? 'PUT' : 'POST', '/don-nhap' + (id ? '/' + id : ''), duLieu).then(function () {
+          return Apex.capNhatXong(id ? 'Đã lưu đơn nhập' : 'Đã nhập kho');
+        });
+      }, loi);
+    }
+
+    function xoaDonNhap(nut, id) {
+      if (!confirm('Xoá đơn nhập NH-' + id + '? Vật tư chỉ có trong đơn này cũng ra khỏi kho.')) return;
+      Apex.dangLuu(nut, function () {
+        return Apex.ghi('DELETE', '/don-nhap/' + id).then(function () { return Apex.capNhatXong('Đã xoá đơn nhập'); });
+      }, document.getElementById('loi-nhap'), 'Đang xoá…');
     }
 
     /* ---------------- Nhựa sắp hết ---------------- */
@@ -543,11 +997,11 @@
     }
 
     /* Vẽ lại toàn trang từ dữ liệu trong Apex — gọi lúc mở trang và sau mỗi lần ghi */
-    function veLaiTrang() { docThongKe(); veKpi(); veLocTrangThai(); veBang(); veSapHet(); }
+    function veLaiTrang() { docThongKe(); veKpi(); veLocTrangThai(); veDonNhap(); veBang(); veSapHet(); }
 
-    /* Một request cho cả trang: vật tư, danh mục (ô Loại, tên loại), màu sắc và nhà cung cấp
+    /* Một request cho cả trang: vật tư, đơn nhập, danh mục (ô Loại, tên loại), màu sắc và nhà cung cấp
        (hai ô chọn trong form) cùng số liệu tk-kho. Apex gọi veLaiTrang khi dữ liệu về và sau mỗi lần ghi. */
-    Apex.trang({ bo: ['vat-tu', 'danh-muc', 'mau-sac', 'nha-cung-cap', 'tk-kho'], ve: veLaiTrang });
+    Apex.trang({ bo: ['vat-tu', 'don-nhap', 'danh-muc', 'mau-sac', 'nha-cung-cap', 'tk-kho'], ve: veLaiTrang });
   </script>
 </body>
 </html>

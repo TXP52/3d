@@ -459,6 +459,12 @@
     var layAnh = null;
     /* Cuộn nhựa -> số gram sản phẩm ĐANG mở đã trừ ở cuộn đó (cộng mọi biến thể, xem moFormSanPham) */
     var GRAM_DA_TRU = {};
+    /* Cuộn sản phẩm đang mở dùng mà ĐÃ XOÁ khỏi kho: id -> cuộn dựng từ dòng nhựa của sản phẩm.
+       Danh sách kho không còn nó, thiếu chỗ này thì mở form ra là rơi mất dòng nhựa và lần lưu
+       kế tiếp xoá luôn giá vốn nhựa của sản phẩm. */
+    var CUON_DA_XOA = {};
+
+    function timCuon(id) { return Apex.timVatTu(id) || CUON_DA_XOA[id] || null; }
 
     /* Biến thể trên form theo đúng thứ tự đang hiện: { k, id, macDinh }. k là khoá riêng của form
        (biến thể mới chưa có id database); mọi số liệu khác đọc thẳng trên ô nhập lúc cần. */
@@ -526,10 +532,15 @@
          cũng tính chênh lệch trên cả sản phẩm), để ô "còn ...g" cộng lại phần đó — nếu không
          thì sửa lại chính nó sẽ thấy thiếu nhựa. */
       GRAM_DA_TRU = {};
+      CUON_DA_XOA = {};
       (p ? p.vatTus || [] : []).forEach(function (v) {
         // tongGram đã nhân sẵn số lượng — đây mới là phần kho đang giữ cho sản phẩm này.
         // (Bản cũ đọc v.daTru, API không có trường đó nên luôn cộng 0 và ô "còn ...g" báo thiếu.)
         GRAM_DA_TRU[v.vatTuId] = (GRAM_DA_TRU[v.vatTuId] || 0) + (v.tongGram || 0);
+        if (!Apex.timVatTu(v.vatTuId)) {
+          CUON_DA_XOA[v.vatTuId] = { id: v.vatTuId, ten: v.ten, mau: v.mau, maMau: v.maMau, mauSacId: v.mauSacId,
+            donGiaMoiGram: v.donGiaMoiGram, conLaiGram: 0, daXoa: true };
+        }
       });
 
       var html =
@@ -1152,13 +1163,16 @@
       // Cuộn đang chọn sẵn thì giữ lại kèm chữ "khác màu", để khỏi rơi mất dòng nhựa đã lưu.
       var locMau = !!mauBt && !laNhieuMau(kn);
       if (dungNgoai === undefined) dungNgoai = gramBienTheKhac(gramTheoBienThe(), k);
-      return '<option value="">— Chọn cuộn nhựa —</option>' + Apex.cuonNhua().filter(function (v) {
+      // Cuộn đã xoá khỏi kho chỉ hiện ở đúng dòng đang dùng nó
+      var ds = Apex.cuonNhua();
+      if (chonId && CUON_DA_XOA[chonId]) ds = ds.concat(CUON_DA_XOA[chonId]);
+      return '<option value="">— Chọn cuộn nhựa —</option>' + ds.filter(function (v) {
         return !locMau || !v.mauSacId || v.mauSacId === mauBt || v.id === chonId;
       }).map(function (v) {
         var khacMau = locMau && v.mauSacId && v.mauSacId !== mauBt;
         return '<option value="' + v.id + '"' + (v.id === chonId ? ' selected' : '') + '>' +
           Apex.esc(v.ten) + (v.mau ? ' · ' + Apex.esc(v.mau) : '') +
-          ' — còn ' + Apex.number(conLaiChoForm(v, dungNgoai)) + 'g' + (khacMau ? ' (khác màu)' : '') + '</option>';
+          (v.daXoa ? ' (đã xoá khỏi kho)' : ' — còn ' + Apex.number(conLaiChoForm(v, dungNgoai)) + 'g') + (khacMau ? ' (khác màu)' : '') + '</option>';
       }).join('');
     }
 
@@ -1200,7 +1214,7 @@
         var nhieu = laNhieuMau(kn), sl = tongSoCaiTrenForm(kn);
         var nhuaBt = 0;
         docDongNhua(kn).forEach(function (d) {
-          var v = Apex.timVatTu(d.vatTuId);
+          var v = timCuon(d.vatTuId);
           var g = (d.gramNhua + d.gramThua) * (nhieu ? sl : d.soLuong);
           gram += g;
           nhuaBt += Math.round(g * (v ? (v.donGiaMoiGram || 0) : 0));   // backend làm tròn từng dòng
@@ -1316,7 +1330,7 @@
       var o = kn.querySelector('.mau-suy-ra');
       var daCo = {}, html = '';
       docDongNhua(kn).forEach(function (d) {
-        var v = Apex.timVatTu(d.vatTuId);
+        var v = timCuon(d.vatTuId);
         if (!v || !v.mau || daCo[v.mau]) return;
         daCo[v.mau] = true;
         html += '<span class="badge badge-xam">' + Apex.oMau(v.maMau, v.mau, 13) + Apex.esc(v.mau) + '</span>';
