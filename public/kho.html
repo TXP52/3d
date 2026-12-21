@@ -50,10 +50,9 @@
     .dong-nhap { border: 1px solid var(--vien); border-radius: 10px; padding: 10px; margin-bottom: 8px; }
     .dong-nhap input, .dong-nhap select { width: 100%; box-sizing: border-box; margin: 0; }
     .n-tien { font-weight: 600; font-size: 13.5px; }
-    .n-ten-vt { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+    .n-ten-vt { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
     .n-khop { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .n-khop .n-vt { flex: 1 1 260px; width: auto; min-width: 0; }
-    .n-khop .n-ten { flex: 1 1 260px; width: auto; min-width: 0; }
     .dong-nhap .n-khop label {
       display: flex; align-items: center; gap: 8px; margin: 0; white-space: nowrap;
       font-size: 12.5px; font-weight: 500; color: var(--chu-mo);
@@ -62,7 +61,7 @@
     .dong-nhap .n-khop .n-o-thay { flex: 1 1 100%; white-space: normal; color: var(--chu); cursor: pointer; }
     .dong-nhap .n-khop .n-o-thay input { width: auto; flex: none; }
     .n-o-thay small { color: var(--chu-mo); font-size: 12px; }
-    .dong-nhap:not(.tao-moi) .n-ten, .dong-nhap:not(.tao-moi) .n-o-gram, .dong-nhap.chua-loai .n-khop { display: none; }
+    .dong-nhap:not(.tao-moi) .n-o-gram, .dong-nhap.chua-loai .n-khop { display: none; }
     .nut-bo-dong {
       height: 34px; border: 1px solid var(--vien); border-radius: 8px;
       background: var(--the); color: var(--do); cursor: pointer; font-size: 15px;
@@ -82,8 +81,9 @@
       .luoi-nhap-3 { grid-template-columns: 1fr; }
       .dau-nhap { display: none; }
       .dong-nhap { grid-template-columns: 64px minmax(0, 1fr) auto 34px; }
-      .n-ten-vt { grid-column: 1 / -1; }
-      .n-khop .n-vt, .n-khop .n-ten, .dong-nhap .n-khop label { flex: 1 1 100%; }
+      .n-ten-vt { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; }
+      .n-ten-vt .n-ten { grid-column: 1 / -1; }
+      .n-khop .n-vt, .dong-nhap .n-khop label { flex: 1 1 100%; }
     }
   </style>
 </head>
@@ -687,9 +687,10 @@
         '</div>' +
 
         '<div class="o-nhap">' +
-        '<div class="dau-nhap"><span>Danh mục · Màu</span><span>SL</span><span>Đơn giá</span>' +
+        '<div class="dau-nhap"><span>Tên vật tư · Danh mục · Màu</span><span>SL</span><span>Đơn giá</span>' +
         '<span class="phai">Thành tiền</span><span></span></div>' +
         '<div id="ds-nhap"></div>' +
+        '<datalist id="ds-ten-vt">' + VT.map(function (v) { return '<option value="' + Apex.esc(v.ten) + '">'; }).join('') + '</datalist>' +
         '<button type="button" class="nut nut-vien nut-nho" onclick="themDongNhap()">' +
         '<i class="fa-solid fa-plus"></i> Thêm dòng</button></div>' +
 
@@ -737,6 +738,8 @@
       o.className = 'dong-nhap';
       o.innerHTML =
         '<div class="n-ten-vt">' +
+        '<input type="text" class="n-ten" list="ds-ten-vt" autocomplete="off" aria-label="Tên vật tư" placeholder="Tên vật tư" ' +
+        'oninput="tinhTongNhap()" onchange="doiTenNhap(this)" />' +
         '<select class="n-loai" aria-label="Danh mục" onchange="doiLoaiNhap(this)"><option value="">— Danh mục —</option>' +
         dsLoai.map(function (l) {
           return '<option value="' + l.id + '" data-tinh-chat="' + Apex.esc(l.tinhChat || 'dung_cu') + '"' +
@@ -753,7 +756,6 @@
         '<i class="fa-solid fa-xmark"></i></button>' +
         '<div class="n-khop">' +
         '<select class="n-vt" aria-label="Vật tư trong kho" onchange="doiVatTuNhap(this)"></select>' +
-        '<input type="text" class="n-ten" aria-label="Tên vật tư mới" placeholder="Tên vật tư mới" oninput="tinhTongNhap()" onchange="doiTenNhap(this)" />' +
         '<label class="n-o-gram">Gram / cuộn <input type="number" class="n-gram" min="1" step="50" value="' +
         (truoc ? Apex.esc(truoc.querySelector('.n-gram').value) : 1000) + '" /></label>' +
         '<label class="n-o-thay"><input type="checkbox" class="n-thay" onchange="tinhTongNhap()" /><span></span></label>' +
@@ -762,7 +764,7 @@
       if (x) o.dongGoc = { loai: o.querySelector('.n-loai').value, vatTu: x };
       ds.appendChild(o);
       khopVatTu(o, x ? x.vatTuId : null);
-      if (truoc) o.querySelector(loaiChon ? '.n-mau' : '.n-loai').focus();
+      if (truoc) o.querySelector('.n-ten').focus();
     }
 
     /** Vật tư trong kho đúng danh mục (và đúng màu, nếu đã chọn màu) của một dòng. */
@@ -829,8 +831,16 @@
       return !!chon && chon.getAttribute('data-tinh-chat') === 'nhua';
     }
 
-    /** Ô tên chỉ hiện khi tạo mới, ô gram chỉ khi vật tư mới là nhựa. */
+    /**
+     * Ô tên luôn hiện: khớp vào món trong kho thì điền tên món đó; bỏ khớp thì xoá tên tự điền,
+     * giữ tên người dùng tự gõ. Ô gram chỉ khi vật tư mới là nhựa.
+     */
     function capNhatDong(o) {
+      var oTen = o.querySelector('.n-ten'), vt = parseInt(o.querySelector('.n-vt').value, 10);
+      var v = VT.filter(function (v) { return v.id === vt; })[0] ||
+        (o.dongGoc && o.dongGoc.vatTu.vatTuId === vt ? o.dongGoc.vatTu : null);
+      if (v) { oTen.value = v.ten; o.tenTuDong = true; }
+      else if (o.tenTuDong) { oTen.value = ''; o.tenTuDong = false; }
       var chuaLoai = !o.querySelector('.n-loai').value && !o.dongGoc;
       o.classList.toggle('chua-loai', chuaLoai);
       o.classList.toggle('tao-moi', o.querySelector('.n-vt').value === '');
@@ -850,7 +860,11 @@
       o.daCham = true; o.chonMoi = false;
       // Màu còn lại từ lần chọn trước làm máy in, dụng cụ (không ghi màu) không khớp món nào
       if (!laDongNhua(o) && !vatTuKhop(o).length) o.querySelector('.n-mau').value = '';
-      khopVatTu(o, null);
+      // Đã tự gõ tên mới thì giữ là món mới, trừ khi tên đó trùng một món của danh mục này
+      var oTen = o.querySelector('.n-ten'), tuGo = !!oTen.value.trim() && !o.tenTuDong;
+      o.chonMoi = tuGo;
+      khopVatTu(o, tuGo ? '' : null);
+      if (tuGo) doiTenNhap(oTen);
     }
 
     /** Đổi màu thì khớp lại, trừ khi người dùng đã chủ động chọn tạo vật tư mới. */
@@ -864,18 +878,44 @@
       var o = s.closest('.dong-nhap');
       o.daCham = true; o.chonMoi = s.value === '';
       capNhatDong(o);
-      if (o.chonMoi) o.querySelector('.n-ten').focus();
+      if (o.chonMoi) { var t = o.querySelector('.n-ten'); t.focus(); t.select(); }
     }
 
-    /** Gõ tên trùng một vật tư đang có (cùng danh mục, màu) thì khớp vào nó, không tạo món trùng. */
+    /**
+     * Gõ (hoặc chọn từ gợi ý) đúng tên một vật tư đang có thì tự điền danh mục, màu và khớp vào nó,
+     * không tạo món trùng. Tên khác mọi món thì dòng thành vật tư mới mang tên đó.
+     */
     function doiTenNhap(i) {
       var o = i.closest('.dong-nhap');
+      o.daCham = true; o.tenTuDong = false;
       var gon = function (t) { return String(t || '').normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase(); };
-      var trung = vatTuKhop(o).filter(function (v) { return gon(v.ten) === gon(i.value); });
-      if (trung.length !== 1) return;
-      o.chonMoi = false;
-      khopVatTu(o, trung[0].id);
-      Apex.baoNhanh('Đã có "' + trung[0].ten + '" trong kho, nhập thêm vào món đó');
+      var ten = gon(i.value);
+      if (!ten) return;
+      var cung = function (ds) { return ds.filter(function (v) { return gon(v.ten) === ten; }); };
+      var trung = cung(vatTuKhop(o));
+      if (trung.length !== 1) trung = cung(VT);
+      var s = o.querySelector('.n-vt');
+      if (trung.length === 1) {
+        var v = trung[0];
+        o.querySelector('.n-loai').value = v.danhMucId || '';
+        o.querySelector('.n-mau').value = v.mauSacId || '';
+        o.chonMoi = false;
+        khopVatTu(o, v.id);
+        return;
+      }
+      // Đang khớp một món khác tên: người dùng gõ tên mới, tức là món mới
+      if (s.value && s.value !== '?') {
+        var dangChon = VT.filter(function (v) { return String(v.id) === s.value; })[0];
+        if (dangChon && gon(dangChon.ten) !== ten) {
+          o.chonMoi = true;
+          s.value = '';
+          capNhatDong(o);
+          i.value = i.value.trim();
+          return;
+        }
+      }
+      if (s.value === '?') { o.chonMoi = true; s.value = ''; capNhatDong(o); }
+      tinhTongNhap();
     }
 
     /** Các dòng trên form; dòng mới chưa đụng tới (chưa chọn gì, chưa giá) thì bỏ qua. */
@@ -936,7 +976,7 @@
       for (var i = 0; i < ds.length; i++) {
         var r = ds[i], thieu = '';
         if (r.chuaChon) thieu = 'có nhiều vật tư khớp, hãy chọn một món hoặc chọn thêm màu.';
-        else if (!r.vatTuId && !r.danhMucId) thieu = 'chưa chọn danh mục.';
+        else if (!r.vatTuId && !r.danhMucId) thieu = 'tên mới chưa có trong kho, hãy chọn danh mục.';
         else if (!r.vatTuId && !r.ten) thieu = 'chưa có tên vật tư mới.';
         else if (isNaN(r.soLuong) || r.soLuong < 1) thieu = 'số lượng phải từ 1 trở lên.';
         else if (isNaN(r.gia) || r.gia < 0) thieu = 'chưa nhập đơn giá.';
